@@ -633,6 +633,12 @@ function nextMonthly(day, now) {
   return { next: t, prev: prevT, daysLeft: Math.ceil((t - dayStart(dayKey(now))) / DAY), periodDays: Math.round((t - prevT) / DAY) };
 }
 
+// versione dell'interfaccia: se cambiano i file in public/, le finestre aperte si ricaricano da sole
+function uiVersion() {
+  let v = 0;
+  try { for (const f of fs.readdirSync(PUBLIC)) v = Math.max(v, fs.statSync(path.join(PUBLIC, f)).mtimeMs); } catch { /* */ }
+  return Math.round(v);
+}
 function build() {
   const now = Date.now();
   const recs = claudeRecords();
@@ -1043,7 +1049,7 @@ function build() {
   );
 
   return {
-    generatedAt: now, todayKey: today, firstEver: isFinite(firstEver) ? firstEver : now, lastActivity, cutoffDay,
+    generatedAt: now, uiVersion: uiVersion(), todayKey: today, firstEver: isFinite(firstEver) ? firstEver : now, lastActivity, cutoffDay,
     config: {
       claudeOfficialLimits: config.claudeOfficialLimits,
       subscriptionClaudeMonthly: config.subscriptionClaudeMonthly, subscriptionChatGPTMonthly: config.subscriptionChatGPTMonthly,

@@ -120,7 +120,7 @@
         <div class="reset">${o.until ? `${o.untilLabel || 'reset tra'} <b data-until="${o.until}">${fDur(o.until - Date.now())}</b>` : (o.noWin || '&nbsp;')}</div>
         <div class="gs">${o.when || '&nbsp;'}</div>
         <span class="status ${st.cls}"><i>${st.icon}</i>${o.statusLabel || st.label}</span>
-        ${o.note ? `<span class="info g-info" data-tip="${esc(o.note)}">i</span>` : ''}
+        ${o.note ? `<span class="itip g-info" data-tip="${esc(o.note)}">i</span>` : ''}
       </div>`,
       mount: () => Ch.gauge(document.getElementById(id), { pct: o.pct, color: st.color, ghost: o.ghost, sub: o.gsub, size: 150 })
     };
@@ -728,7 +728,7 @@
       const el = document.createElement('section');
       el.className = `panel s${span}`;
       el.dataset.id = id;
-      el.innerHTML = `<div class="panel-h"><h2>${esc(p.title)}</h2><span class="info p-info" hidden>i</span><div class="tools"><span class="ptools"></span><span class="panel-tools-edit"><button class="mini-btn" data-size title="Larghezza">⇔</button><button class="mini-btn" data-hide title="Nascondi">✕</button></span></div></div><div class="panel-b"></div>`;
+      el.innerHTML = `<div class="panel-h"><h2>${esc(p.title)}</h2><span class="itip p-info" hidden>i</span><div class="tools"><span class="ptools"></span><span class="panel-tools-edit"><button class="mini-btn" data-size title="Larghezza">⇔</button><button class="mini-btn" data-hide title="Nascondi">✕</button></span></div></div><div class="panel-b"></div>`;
       grid.appendChild(el);
       if (p.tools) p.tools($('.ptools', el), () => renderPanel(el));
     }
@@ -895,10 +895,10 @@
   });
   syncSoundBtn();
   document.addEventListener('mousemove', (e) => {
-    const t = e.target.closest && e.target.closest('.info');
+    const t = e.target.closest && e.target.closest('.itip');
     if (t) Ch.showTip(t._tip || esc(t.dataset.tip || ''), e);
   });
-  document.addEventListener('mouseout', (e) => { if (e.target.closest && e.target.closest('.info')) Ch.hideTip(); });
+  document.addEventListener('mouseout', (e) => { if (e.target.closest && e.target.closest('.itip')) Ch.hideTip(); });
 
   // conto alla rovescia in tempo reale
   setInterval(() => {
@@ -913,7 +913,10 @@
   }, 1000);
 
   // ============================================================ dati in tempo reale (SSE)
+  let uiVersion = null;
   function onSummary(data) {
+    if (uiVersion && data.uiVersion && data.uiVersion !== uiVersion) { location.reload(); return; }
+    uiVersion = uiVersion || data.uiVersion;
     prevS = S;
     S = data;
     if (prevS) {
