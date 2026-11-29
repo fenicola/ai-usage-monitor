@@ -1169,8 +1169,10 @@ const server = http.createServer(async (req, res) => {
       const p = url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname);
       const file = path.join(PUBLIC, path.normalize(p));
       if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
-      const data = await fsp.readFile(file).catch(() => null);
+      let data = await fsp.readFile(file).catch(() => null);
       if (!data) { res.writeHead(404); return res.end('Not found'); }
+      // l'HTML chiede CSS e JS con la versione nel nome: nessuna cache può servire file vecchi
+      if (file.endsWith('index.html')) { const v = uiVersion(); data = Buffer.from(data.toString().replace(/(src|href)="([\w-]+\.(?:js|css|svg))"/g, `$1="$2?v=${v}"`)); }
       res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
       return res.end(data);
     }
