@@ -1,0 +1,11 @@
+# Dati personali: non vanno MAI nel repository
+data/
+dati-personali/
+*.jsonl
+conversations.json
+*.zip
+
+# Sistema
+.DS_Store
+node_modules/
+*.log

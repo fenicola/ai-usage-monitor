@@ -1,0 +1,9 @@
+{
+  "_note": "Copia questo file in dati-personali/routines.json (o data/routines.json) e adattalo alle tue routine cloud di Claude. Gli orari cron sono in UTC.",
+  "updatedAt": "2026-01-01T00:00:00Z",
+  "routines": [
+    { "name": "apri-sessione-mattina", "cron": "0 6 * * *", "model": "claude-haiku-4-5", "enabled": true, "purpose": "apre la finestra da 5 ore" },
+    { "name": "apri-sessione-pomeriggio", "cron": "5 11 * * *", "model": "claude-haiku-4-5", "enabled": true, "purpose": "apre la finestra da 5 ore" },
+    { "name": "brief-giornaliero", "cron": "30 6 * * 1-5", "model": "claude-sonnet-5-5", "enabled": false, "purpose": "riassunto della giornata" }
+  ]
+}
