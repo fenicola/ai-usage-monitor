@@ -199,8 +199,9 @@
       const first = new Date(start); first.setDate(first.getDate() - wd(first));
       const weeks = Math.ceil(((end - first) / 864e5 + 1) / 7);
       const left = 26, top = 18;
-      const cell = Math.max(8, Math.min(o.maxCell || 15, Math.floor((W - left - 4) / weeks) - 3));
       const gap = 3;
+      // i quadretti si allargano per riempire tutta la larghezza disponibile
+      const cell = Math.max(6, Math.min(o.maxCell || 15, (W - left - 2) / weeks - gap));
       const Hh = top + 7 * (cell + gap) + 26;
       const svg = svgRoot(el, Math.max(W, left + weeks * (cell + gap)), Hh);
       const vals = Object.values(o.values).filter((v) => v > 0).sort((a, b) => a - b);
@@ -217,7 +218,7 @@
           if (d >= start && d <= end) {
             const v = o.values[key] || 0;
             const lv = level(v);
-            const rect = s('rect', { x: left + w * (cell + gap), y: top + r * (cell + gap), width: cell, height: cell, rx: 3, class: `cal l${lv}` + (o.flags && o.flags[key] ? ' flag-' + o.flags[key] : '') + (key === o.today ? ' today' : '') }, svg);
+            const rect = s('rect', { x: left + w * (cell + gap), y: top + r * (cell + gap), width: cell, height: cell, rx: 3, class: `cal l${lv}` + (o.flags && o.flags[key] ? ' flag-' + o.flags[key] : '') + (key === o.today ? ' today' : '') + (o.today && key > o.today ? ' future' : '') }, svg);
             rect.style.setProperty('--c', o.color);
             rect.style.animationDelay = (w * 12) + 'ms';
             const kk = key, vv = v;
@@ -233,11 +234,10 @@
         }
       }
       // legenda
-      const ly = Hh - 12;
+      const ly = Hh - 14, lc = 11;
       const lt = s('text', { x: left, y: ly + 9, class: 'tick' }, svg); lt.textContent = 'meno';
-      for (let i = 0; i < 5; i++) { const r = s('rect', { x: left + 34 + i * (cell + 3), y: ly, width: cell, height: cell, rx: 3, class: `cal l${i}` }, svg); r.style.setProperty('--c', o.color); }
-      const lt2 = s('text', { x: left + 40 + 5 * (cell + 3), y: ly + 9, class: 'tick' }, svg); lt2.textContent = 'più';
-      if (o.legendNote) { const ln = s('text', { x: left + 80 + 5 * (cell + 3), y: ly + 9, class: 'tick' }, svg); ln.textContent = o.legendNote; }
+      for (let i = 0; i < 5; i++) { const r = s('rect', { x: left + 34 + i * (lc + 3), y: ly, width: lc, height: lc, rx: 2.5, class: `cal l${i}` }, svg); r.style.setProperty('--c', o.color); r.style.animation = 'none'; }
+      const lt2 = s('text', { x: left + 40 + 5 * (lc + 3), y: ly + 9, class: 'tick' }, svg); lt2.textContent = 'più';
     });
   }
 

@@ -390,3 +390,5 @@ kbd { font-family: ui-monospace, monospace; font-size: 11px; padding: 1px 5px; b
 .sw::after { content: ""; position: absolute; width: 12px; height: 12px; left: 2px; top: 2px; border-radius: 50%; background: var(--text-2); transition: transform .2s, background .2s; }
 .sw.on { background: var(--good); }
 .sw.on::after { transform: translateX(12px); background: #fff; }
+
+.chart-svg .cal.future { opacity: .35; }

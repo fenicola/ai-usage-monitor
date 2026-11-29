@@ -257,8 +257,10 @@
     Ch.spark($('#sp-x', b), { values: L.codex, color: col.chatgpt(), height: 26, tip: (i, v) => `<b>${fTime(start + i * MIN)}</b><br>ChatGPT: ${fTok(v)} token` });
   } };
 
-  P.heatmap = { title: 'Attività da quando hai iniziato', hint: 'ogni quadretto è un giorno', span: 12,
+  P.heatmap = { title: 'Attività dell\'anno', hint: 'ogni quadretto è un giorno, da gennaio a dicembre', span: 12,
     tools(t, rerender) {
+      const y0 = new Date(S.firstEver).getFullYear(), y1 = new Date().getFullYear();
+      if (y1 > y0) { const ys = []; for (let y = y1; y >= y0; y--) ys.push([String(y), String(y)]); t.appendChild(seg('hm.year', ys, pref('hm.year', String(y1)), rerender)); }
       t.appendChild(seg('hm.metric', [['tok', 'Token'], ['usd', 'Valore']], pref('hm.metric', 'tok'), rerender));
       t.appendChild(seg('hm.src', [['all', 'Tutto'], ['claude', 'Claude'], ['chatgpt', 'ChatGPT']], pref('hm.src', 'all'), rerender));
     },
@@ -273,14 +275,16 @@
         values[d.d] = v;
         if (d.src !== 'log') flags[d.d] = d.src;
       }
-      const startKey = dkey(S.firstEver), endKey = S.todayKey;
-      const active = Object.values(values).filter((v) => v > 0).length;
+      const year = Number(pref('hm.year', String(new Date().getFullYear())));
+      const yStart = new Date(year, 0, 1).getTime(), yEnd = new Date(year, 11, 31).getTime();
+      const startKey = dkey(Math.max(S.firstEver, yStart)), endKey = S.todayKey < dkey(yEnd) ? S.todayKey : dkey(yEnd);
+      const active = Object.entries(values).filter(([k, v]) => v > 0 && k >= startKey && k <= endKey).length;
       const totalDays = Math.round((dFromKey(endKey) - dFromKey(startKey)) / DAY) + 1;
       const st = streaks(values, startKey, endKey);
       const color = src === 'chatgpt' ? col.chatgpt() : src === 'claude' ? col.claude() : col.claude();
-      b.innerHTML = `<div class="kpis" style="margin-bottom:14px">${kpi('Giorni attivi', `${active}`, `su ${totalDays} dal ${fDate(dFromKey(startKey), { day: 'numeric', month: 'long', year: 'numeric' })}`)}${kpi('Serie più lunga', st.best + ' giorni')}${kpi('Serie attuale', st.now + ' giorni')}${kpi('Media nei giorni attivi', metric === 'usd' ? fUSD(Object.values(values).reduce((a, v) => a + v, 0) / Math.max(1, active)) : fTok(Object.values(values).reduce((a, v) => a + v, 0) / Math.max(1, active)))}</div><div class="chart" id="hm"></div>`;
+      b.innerHTML = `<div class="kpis" style="margin-bottom:14px">${kpi('Giorni attivi', `${active}`, `su ${totalDays} dal ${fDate(dFromKey(startKey), { day: 'numeric', month: 'long', year: 'numeric' })}`)}${kpi('Serie più lunga', st.best + ' giorni')}${kpi('Serie attuale', st.now + ' giorni')}${kpi('Media nei giorni attivi', metric === 'usd' ? fUSD(Object.entries(values).filter(([k]) => k >= startKey && k <= endKey).reduce((a, [, v]) => a + v, 0) / Math.max(1, active)) : fTok(Object.entries(values).filter(([k]) => k >= startKey && k <= endKey).reduce((a, [, v]) => a + v, 0) / Math.max(1, active)))}</div><div class="chart" id="hm"></div>`;
       Ch.calendar($('#hm', b), {
-        start: dFromKey(startKey), end: dFromKey(endKey), values, flags, color, today: endKey, maxCell: 30,
+        start: yStart, end: yEnd, values, flags, color, today: S.todayKey, maxCell: 60,
 
         tip: (k, v) => { const d = raw[k] || {}; return `<b>${fDate(dFromKey(k), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</b>${tipRow(col.claude(), 'Claude', fTok((d.claude || 0) + (d.claudeWeb || 0)))}${tipRow(col.chatgpt(), 'ChatGPT', fTok((d.codex || 0) + (d.chatgptWeb || 0)))}${tipRow('', 'Valore API', fUSD(d.claudeCost || 0))}${d.src && d.src !== 'log' ? `<div class="muted">${d.src === 'stima' ? 'stimato dai messaggi' : 'ricostruito da stats-cache'}</div>` : ''}`; }
       });
