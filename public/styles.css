@@ -358,3 +358,35 @@ kbd { font-family: ui-monospace, monospace; font-size: 11px; padding: 1px 5px; b
 }
 
 .settings-grid > .panel { grid-column: auto; }
+
+/* icona ⓘ: le spiegazioni compaiono solo al passaggio del mouse */
+.info {
+  display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
+  border: 1px solid var(--border-strong); color: var(--text-3); font-size: 10px; font-weight: 650; font-style: italic;
+  font-family: Georgia, serif; cursor: help; flex: none; user-select: none;
+}
+.info:hover { color: var(--text); border-color: var(--text-3); }
+.info[hidden] { display: none; }
+.gauge .g-info { position: absolute; top: 10px; right: 10px; }
+.page-head { margin-bottom: 14px; }
+
+/* menu impostazioni */
+.menu-wrap { position: relative; }
+.menu {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; min-width: 240px;
+  background: color-mix(in oklab, var(--surface-2) 94%, transparent); backdrop-filter: blur(14px);
+  border: 1px solid var(--border-strong); border-radius: 12px; padding: 6px; box-shadow: 0 16px 40px rgba(0,0,0,.35);
+  animation: fadein .15s ease both;
+}
+.menu[hidden] { display: none; }
+.menu button, .menu a {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  background: none; border: 0; padding: 9px 10px; border-radius: 8px; text-decoration: none; cursor: pointer; text-align: left; font-size: 13.5px;
+}
+.menu button:hover, .menu a:hover { background: var(--surface-3); }
+.menu hr { border: 0; border-top: 1px solid var(--border); margin: 5px 4px; }
+.menu #btn-edit.on span::after { content: " · attivo"; color: var(--good-text); }
+.sw { width: 30px; height: 18px; border-radius: 99px; background: var(--surface-3); border: 1px solid var(--border-strong); position: relative; flex: none; transition: background .2s; }
+.sw::after { content: ""; position: absolute; width: 12px; height: 12px; left: 2px; top: 2px; border-radius: 50%; background: var(--text-2); transition: transform .2s, background .2s; }
+.sw.on { background: var(--good); }
+.sw.on::after { transform: translateX(12px); background: #fff; }

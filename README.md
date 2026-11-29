@@ -25,25 +25,46 @@ Niente account, niente cloud, zero dipendenze: un server Node.js di poche centin
 
 **Claude**, **ChatGPT**, **Aree**, **Modelli**: approfondimenti con grafici giornalieri, settimanali, per progetto, per sessione, per tipo di token, per modello, efficienza della cache e dimensione del contesto.
 
-**Personalizzabile**: trascina i pannelli, cambiane la larghezza, nascondili (tasto `E`); tema chiaro/scuro (`T`); suoni discreti per nuove attività, soglie e reset.
+**Personalizzabile**: dal menu a ingranaggio puoi riordinare, ridimensionare e nascondere i pannelli (tasto `E`), passare al tema chiaro (`T`) e attivare o disattivare i suoni. Le spiegazioni stanno dietro le icone ⓘ, così l'interfaccia resta pulita.
 
-## Avvio
+**App per Mac**: si installa in Applicazioni con la sua icona, si apre in una finestra propria (niente browser) e la dashboard resta sempre aggiornata in background, anche dopo un riavvio.
 
-Serve [Node.js](https://nodejs.org) 18 o successivo.
+## Installazione
+
+### Su Mac (consigliata): un solo comando
+
+Servono [Node.js](https://nodejs.org) 18 o successivo (`brew install node`) e gli strumenti da riga di comando di Apple (`xcode-select --install`, se non li hai già).
 
 ```bash
 git clone https://github.com/fenicola/ai-usage-monitor.git
 cd ai-usage-monitor
-npm start            # oppure: node server.js --open
+./scripts/install-macos.sh
 ```
 
-Si apre `http://localhost:4317`. Su macOS puoi anche fare doppio clic su `start.command`.
+Lo script:
+1. crea accanto al codice la cartella `dati-personali/` (configurazione, cache, import: resta solo sul tuo Mac);
+2. installa un servizio che avvia la dashboard **a ogni accensione** e la tiene aggiornata in background (consumo minimo: quando la finestra è chiusa si limita ad archiviare i log);
+3. compila e installa **AI Usage Monitor.app** in Applicazioni: la trovi nel Launchpad e in Spotlight e puoi trascinarla nel Dock.
 
-Per tenerla sempre attiva (si avvia al login):
+### Su Windows, Linux o senza app
 
 ```bash
-./scripts/autostart-macos.sh install     # rimuovi con: uninstall
+npm start            # apre http://localhost:4317 nel browser
 ```
+
+## Passarla a un'altra persona
+
+Ognuno vede solo i propri dati: la dashboard legge i log di Claude Code e Codex del computer su cui gira, quindi non c'è niente da condividere oltre al codice.
+
+1. Mandale il link del repository: https://github.com/fenicola/ai-usage-monitor (oppure *Code → Download ZIP* da GitHub).
+2. Sul suo Mac esegue i tre comandi della sezione *Installazione*. Se ha scaricato lo ZIP, entra nella cartella e lancia `./scripts/install-macos.sh`.
+3. Al primo avvio la dashboard legge da sola lo storico. Dalla pagina **Impostazioni** sistema costo e giorno di rinnovo degli abbonamenti, le sue macroaree con le parole chiave e, se vuole, importa gli export di ChatGPT e Claude.ai.
+4. Facoltativo: se usa le routine programmate di Claude, le descrive in `dati-personali/routines.json` (vedi `examples/routines.example.json`).
+
+Funziona al meglio per chi usa **Claude Code** e/o **Codex**: senza questi strumenti restano disponibili solo gli import degli export web.
+
+**Aggiornare**: `git pull` e poi `./scripts/build-macos-app.sh` (il servizio si riavvia con `launchctl kickstart -k gui/$(id -u)/local.ai-usage-monitor`).
+**Disinstallare**: `./scripts/autostart-macos.sh uninstall` e trascina l'app nel Cestino.
 
 ## Da dove arrivano i dati
 
@@ -94,6 +115,8 @@ public/app.js        pagine, pannelli, personalizzazione, tempo reale
 public/charts.js     grafici SVG senza dipendenze (barre, linee, calendario, matrice, ciambella, indicatori)
 public/styles.css    tema chiaro e scuro
 public/sounds.js     effetti sonori sintetizzati con Web Audio
+macos/               app nativa (Swift + WebKit) e generatore dell'icona
+scripts/             installazione, avvio automatico, compilazione dell'app
 ```
 
 ## Crediti

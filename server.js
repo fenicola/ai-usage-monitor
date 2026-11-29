@@ -1082,12 +1082,25 @@ function build() {
 // ---------------------------------------------------------------- HTTP + SSE
 let summaryCache = null;
 const clients = new Set();
-async function refresh(forceOfficial) {
-  const changed = await scan();
-  const off = await fetchOfficial(forceOfficial);
-  if (changed || off || !summaryCache || Date.now() - summaryCache.generatedAt > 55e3) {
+// Risparmio energetico: se nessuno ha la dashboard aperta, si limita ad archiviare i log
+// (lettura incrementale, pochi millisecondi) e non ricalcola statistiche e grafici.
+let dirty = true, lastScan = 0;
+function ensureSummary() {
+  if (dirty || !summaryCache || Date.now() - summaryCache.generatedAt > 55e3) {
     claudeCache.n = -1;
     summaryCache = build();
+    dirty = false;
+    return true;
+  }
+  return false;
+}
+async function refresh(forceOfficial) {
+  lastScan = Date.now();
+  const changed = await scan();
+  const off = await fetchOfficial(forceOfficial);
+  if (changed || off) dirty = true;
+  if (!clients.size) return;
+  if (ensureSummary()) {
     const payload = `event: summary\ndata: ${JSON.stringify(summaryCache)}\n\n`;
     for (const res of clients) res.write(payload);
   }
@@ -1108,11 +1121,12 @@ const server = http.createServer(async (req, res) => {
   if (!okHost(req)) { res.writeHead(403); return res.end('Forbidden'); }
   const url = new URL(req.url, 'http://localhost');
   try {
-    if (req.method === 'GET' && url.pathname === '/api/summary') { if (!summaryCache) await refresh(); return sendJSON(res, 200, summaryCache); }
+    if (req.method === 'GET' && url.pathname === '/api/summary') { await scan(); ensureSummary(); return sendJSON(res, 200, summaryCache); }
     if (req.method === 'GET' && url.pathname === '/api/stream') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
       res.write('retry: 3000\n\n');
       clients.add(res);
+      ensureSummary();
       if (summaryCache) res.write(`event: summary\ndata: ${JSON.stringify(summaryCache)}\n\n`);
       const ping = setInterval(() => res.write(`event: ping\ndata: ${Date.now()}\n\n`), 15000);
       req.on('close', () => { clearInterval(ping); clients.delete(res); });
@@ -1122,11 +1136,11 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/config') {
       const body = JSON.parse((await readBody(req)).toString() || '{}');
       for (const k of ALLOWED_CONFIG) if (k in body) config[k] = body[k];
-      saveConfig(); loadImports(); summaryCache = null; claudeCache.n = -1;
+      saveConfig(); loadImports(); dirty = true; claudeCache.n = -1;
       await refresh(true);
       return sendJSON(res, 200, { ok: true });
     }
-    if (req.method === 'POST' && url.pathname === '/api/refresh') { summaryCache = null; await refresh(true); return sendJSON(res, 200, { ok: true }); }
+    if (req.method === 'POST' && url.pathname === '/api/refresh') { dirty = true; await refresh(true); return sendJSON(res, 200, { ok: true }); }
     if (req.method === 'POST' && url.pathname === '/api/import') {
       const name = path.basename(url.searchParams.get('name') || 'export.json').replace(/[^\w.\-]/g, '_');
       if (!/\.(zip|json)$/i.test(name)) return sendJSON(res, 400, { error: 'Carica il file .zip dell\'export o conversations.json' });
@@ -1134,7 +1148,7 @@ const server = http.createServer(async (req, res) => {
       await new Promise((resolve, reject) => { const ws = fs.createWriteStream(dest); req.pipe(ws); ws.on('finish', resolve); ws.on('error', reject); req.on('error', reject); });
       try {
         const s = await processImport(dest);
-        summaryCache = null; await refresh();
+        dirty = true; await refresh();
         return sendJSON(res, 200, { ok: true, source: s.source, conversations: s.conversations });
       } catch (e) { return sendJSON(res, 400, { error: e.message }); }
       finally { fsp.unlink(dest).catch(() => {}); } // si tiene solo il riepilogo aggregato, mai le chat
@@ -1142,7 +1156,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/import/delete') {
       const src = url.searchParams.get('source');
       if (src === 'chatgpt' || src === 'claude') await fsp.unlink(path.join(IMPORTS, `${src}-summary.json`)).catch(() => {});
-      loadImports(); summaryCache = null; await refresh();
+      loadImports(); dirty = true; await refresh();
       return sendJSON(res, 200, { ok: true });
     }
     if (req.method === 'GET') {
@@ -1163,12 +1177,12 @@ const server = http.createServer(async (req, res) => {
 
 // ---------------------------------------------------------------- tempo reale
 let debounce = null;
-const trigger = () => { clearTimeout(debounce); debounce = setTimeout(() => refresh().catch(() => {}), 1000); };
+const trigger = () => { clearTimeout(debounce); debounce = setTimeout(() => refresh().catch(() => {}), clients.size ? 1000 : 10000); };
 for (const dir of [CLAUDE_DIR, CODEX_DIR]) {
   try { fs.watch(dir, { recursive: true }, (ev, f) => { if (!f || String(f).endsWith('.jsonl')) trigger(); }); } catch { /* cartella assente */ }
 }
 for (const f of [CLAUDE_JSON, DESKTOP_PLAN_HISTORY]) { try { fs.watchFile(f, { interval: 5000 }, trigger); } catch { /* */ } }
-setInterval(() => refresh().catch(() => {}), 15000);
+setInterval(() => { if (clients.size || Date.now() - lastScan > 120e3) refresh().catch(() => {}); }, 15000);
 setInterval(() => { if (clients.size) fetchOfficial(false).then((ch) => ch && refresh()).catch(() => {}); }, 120000);
 
 const PORT = Number(process.env.PORT) || config.port || 4317;
@@ -1180,7 +1194,7 @@ const PORT = Number(process.env.PORT) || config.port || 4317;
   console.log(`Pronto in ${((Date.now() - t0) / 1000).toFixed(1)}s: ${Object.keys(state.claude).length} risposte Claude, ${state.codex.length} eventi Codex, ${officialHistory.length} rilevazioni ufficiali.`);
   server.listen(PORT, '127.0.0.1', () => {
     const u = `http://localhost:${PORT}`;
-    console.log(`\n  AI Usage Dashboard → ${u}\n`);
+    console.log(`\n  AI Usage Monitor → ${u}\n`);
     if (process.argv.includes('--open')) execFile('open', [u]);
   });
 })();

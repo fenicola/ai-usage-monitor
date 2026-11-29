@@ -120,7 +120,7 @@
         <div class="reset">${o.until ? `${o.untilLabel || 'reset tra'} <b data-until="${o.until}">${fDur(o.until - Date.now())}</b>` : (o.noWin || '&nbsp;')}</div>
         <div class="gs">${o.when || '&nbsp;'}</div>
         <span class="status ${st.cls}"><i>${st.icon}</i>${o.statusLabel || st.label}</span>
-        ${o.note ? `<div class="src-note">${o.note}</div>` : ''}
+        ${o.note ? `<span class="info g-info" data-tip="${esc(o.note)}">i</span>` : ''}
       </div>`,
       mount: () => Ch.gauge(document.getElementById(id), { pct: o.pct, color: st.color, ghost: o.ghost, sub: o.gsub, size: 150 })
     };
@@ -138,7 +138,12 @@
     const el = document.createElement('div');
     el.className = 'seg';
     el.innerHTML = options.map(([v, l]) => `<button data-v="${v}" class="${v === cur ? 'on' : ''}">${l}</button>`).join('');
-    el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setPref(name, b.dataset.v); Sfx.pop(); onChange(b.dataset.v); });
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b || b.classList.contains('on')) return;
+      $$('button', el).forEach((x) => x.classList.toggle('on', x === b)); // evidenzia il pulsante scelto
+      setPref(name, b.dataset.v); Sfx.pop(); onChange(b.dataset.v);
+    });
     return el;
   }
   function streaks(values, startKey, endKey) {
@@ -276,7 +281,7 @@
       b.innerHTML = `<div class="kpis" style="margin-bottom:14px">${kpi('Giorni attivi', `${active}`, `su ${totalDays} dal ${fDate(dFromKey(startKey), { day: 'numeric', month: 'long', year: 'numeric' })}`)}${kpi('Serie più lunga', st.best + ' giorni')}${kpi('Serie attuale', st.now + ' giorni')}${kpi('Media nei giorni attivi', metric === 'usd' ? fUSD(Object.values(values).reduce((a, v) => a + v, 0) / Math.max(1, active)) : fTok(Object.values(values).reduce((a, v) => a + v, 0) / Math.max(1, active)))}</div><div class="chart" id="hm"></div>`;
       Ch.calendar($('#hm', b), {
         start: dFromKey(startKey), end: dFromKey(endKey), values, flags, color, today: endKey, maxCell: 30,
-        legendNote: Object.keys(flags).length ? 'bordo tratteggiato = giorni ricostruiti dallo storico di Claude Code' : '',
+
         tip: (k, v) => { const d = raw[k] || {}; return `<b>${fDate(dFromKey(k), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</b>${tipRow(col.claude(), 'Claude', fTok((d.claude || 0) + (d.claudeWeb || 0)))}${tipRow(col.chatgpt(), 'ChatGPT', fTok((d.codex || 0) + (d.chatgptWeb || 0)))}${tipRow('', 'Valore API', fUSD(d.claudeCost || 0))}${d.src && d.src !== 'log' ? `<div class="muted">${d.src === 'stima' ? 'stimato dai messaggi' : 'ricostruito da stats-cache'}</div>` : ''}`; }
       });
     } };
@@ -704,8 +709,7 @@
     main.innerHTML = '';
     const wrap = document.createElement('div');
     wrap.className = 'page-enter';
-    if (S.areas && page === 'areas') def.sub = S.areas.map((a) => a.name).join(', ') + ': dove va il tuo limite';
-    wrap.innerHTML = `<div class="page-head"><div><h1>${def.title}</h1><p>${def.sub}</p></div><div class="spacer"></div><span class="hint" style="color:var(--text-3);font-size:12px">aggiornato <span id="upd">${rel(S.generatedAt)}</span></span></div>`;
+    wrap.innerHTML = `<div class="page-head"><h1>${def.title}</h1></div>`;
     main.appendChild(wrap);
     if (page === 'settings') { const box = document.createElement('div'); wrap.appendChild(box); renderSettings(box); return; }
     const L = panelOrder(page);
@@ -724,7 +728,7 @@
       const el = document.createElement('section');
       el.className = `panel s${span}`;
       el.dataset.id = id;
-      el.innerHTML = `<div class="panel-h"><h2>${esc(p.title)}</h2>${p.hint ? `<span class="hint">${esc(p.hint)}</span>` : ''}<div class="tools"><span class="ptools"></span><span class="panel-tools-edit"><button class="mini-btn" data-size title="Larghezza">⇔</button><button class="mini-btn" data-hide title="Nascondi">✕</button></span></div></div><div class="panel-b"></div>`;
+      el.innerHTML = `<div class="panel-h"><h2>${esc(p.title)}</h2><span class="info p-info" hidden>i</span><div class="tools"><span class="ptools"></span><span class="panel-tools-edit"><button class="mini-btn" data-size title="Larghezza">⇔</button><button class="mini-btn" data-hide title="Nascondi">✕</button></span></div></div><div class="panel-b"></div>`;
       grid.appendChild(el);
       if (p.tools) p.tools($('.ptools', el), () => renderPanel(el));
     }
@@ -735,9 +739,13 @@
     const p = P[el.dataset.id];
     const body = $('.panel-b', el);
     try { p.render(body); } catch (e) { console.error(e); body.innerHTML = `<div class="empty">Errore nel pannello: ${esc(e.message)}</div>`; }
+    const parts = p.hint ? [esc(p.hint)] : [];
+    $$('.note', body).forEach((n) => { if (!n.querySelector('button, input, select, a')) { parts.push(n.innerHTML); n.remove(); } });
+    const info = $('.p-info', el);
+    if (info) { info._tip = parts.join('<br><br>'); info.hidden = !parts.length; }
     setTimeout(() => el.classList.add('calm'), 1600);
   }
-  function renderPanels() { $$('.panel', main).forEach(renderPanel); const u = $('#upd'); if (u) u.textContent = rel(S.generatedAt); }
+  function renderPanels() { Ch.hideTip(); $$('.panel', main).forEach(renderPanel); const u = $('#upd'); if (u) u.textContent = rel(S.generatedAt); }
 
   function wireEdit(wrap, grid) {
     let dragId = null;
@@ -858,17 +866,27 @@
   function setTheme(t) {
     document.documentElement.dataset.theme = t;
     localStorage.setItem('aiud.theme', t);
-    Sfx.pop();
+    Sfx.pop(); syncSoundBtn();
     if (S) buildPage();
   }
-  function syncSoundBtn() { $('#btn-sound').classList.toggle('on', Sfx.isEnabled()); $('#btn-sound .wave').style.opacity = Sfx.isEnabled() ? 1 : 0.15; }
+  function syncSoundBtn() {
+    $('#btn-sound .sw').classList.toggle('on', Sfx.isEnabled());
+    $('#btn-theme .sw').classList.toggle('on', document.documentElement.dataset.theme === 'light');
+  }
+  // menu a ingranaggio: raccoglie personalizzazione, tema, suoni e aggiornamento
+  const menu = $('#menu'), menuBtn = $('#btn-menu');
+  const closeMenu = () => { menu.hidden = true; menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.classList.remove('on'); };
+  menuBtn.addEventListener('click', (e) => { e.stopPropagation(); const open = menu.hidden; menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); menuBtn.classList.toggle('on', open); if (open) Sfx.pop(); });
+  document.addEventListener('click', (e) => { if (!menu.hidden && !e.target.closest('.menu-wrap')) closeMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+  $$('#btn-edit, #btn-refresh, #menu a', menu).forEach((x) => x.addEventListener('click', closeMenu));
   $('#btn-theme').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'));
   $('#btn-sound').addEventListener('click', () => { Sfx.toggle(); syncSoundBtn(); Sfx.pop(); });
   $('#btn-edit').addEventListener('click', () => { if (page === 'settings') location.hash = '#home'; setEditing(!editing); });
   $('#btn-refresh').addEventListener('click', async () => { $('#btn-refresh').classList.add('on'); await post('/api/refresh').catch(() => {}); $('#btn-refresh').classList.remove('on'); Sfx.success(); });
   window.addEventListener('hashchange', go);
   window.addEventListener('keydown', (e) => {
-    if (e.target.matches('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if ((e.target.matches && e.target.matches('input, textarea, select')) || e.metaKey || e.ctrlKey || e.altKey) return;
     const keys = Object.keys(PAGES);
     if (/^[1-7]$/.test(e.key)) location.hash = '#' + keys[Number(e.key) - 1];
     else if (e.key === 'e' || e.key === 'E') { if (page !== 'settings') setEditing(!editing); }
@@ -876,6 +894,11 @@
     else if (e.key === 'r' || e.key === 'R') $('#btn-refresh').click();
   });
   syncSoundBtn();
+  document.addEventListener('mousemove', (e) => {
+    const t = e.target.closest && e.target.closest('.info');
+    if (t) Ch.showTip(t._tip || esc(t.dataset.tip || ''), e);
+  });
+  document.addEventListener('mouseout', (e) => { if (e.target.closest && e.target.closest('.info')) Ch.hideTip(); });
 
   // conto alla rovescia in tempo reale
   setInterval(() => {
