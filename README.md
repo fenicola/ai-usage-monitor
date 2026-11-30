@@ -4,7 +4,7 @@ A **local, real-time** dashboard that shows how much you use Claude and ChatGPT:
 
 No account, no cloud, no dependencies: a Node.js server that reads the logs already on your computer and a web page that updates itself. The interface is in Italian.
 
-> Personal project, not affiliated with Anthropic or OpenAI. I decide features, data and rules; AI coding agents wrote most of the code.
+> Personal project, not affiliated with Anthropic or OpenAI. It started from an idea, without knowing the languages it is written in: AI coding agents wrote the code, while I decided what to build, the data and the rules.
 
 ## What it shows
 
