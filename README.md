@@ -1,33 +1,44 @@
 # AI Usage Monitor
 
-A **local, real-time** dashboard that shows how much you use Claude and ChatGPT: tokens, weekly and 5-hour limits, resets, renewals, work areas and models. It helps you decide **when** to run heavy requests and **where** you are wasting capacity.
+A **local, real-time** dashboard for Claude and ChatGPT usage. It shows tokens, weekly and 5-hour limits, resets, subscription renewals, work areas and models. It helps you plan large requests and see unused capacity.
 
-No account, no cloud, no dependencies: a Node.js server that reads the logs already on your computer and a web page that updates itself. The interface is in Italian.
+It needs no account, cloud service or dependencies. A Node.js server reads the logs on your computer. A web page updates itself. The interface is in Italian.
 
-> Personal project, not affiliated with Anthropic or OpenAI. It started from an idea, without knowing the languages it is written in: AI coding agents wrote the code, while I decided what to build, the data and the rules.
+> Personal project, not affiliated with Anthropic or OpenAI. It started from an idea, without knowledge of the languages it uses. The work involved choosing features, data and rules, then testing and revising the app, revision after revision. AI coding agents wrote the code.
+
+![Overview page with demo data](docs/screenshots/overview.png)
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/planning.png" alt="Planning page"></td>
+<td width="50%"><img src="docs/screenshots/models.png" alt="Models page"></td>
+</tr>
+</table>
+
+<sub>All screenshots use invented demo data.</sub>
 
 ## What it shows
 
-**Overview** (Panoramica): the essentials at a glance
-- Four live gauges: Claude week, Claude 5h session, ChatGPT week, ChatGPT 5h session, with a countdown to the reset and a projection to the end of the week
-- "What to do now": suggestions computed from remaining limit, hours to the reset, bonus resets and 5-hour windows
-- GitHub-style calendar since you started, with streaks of consecutive days
-- Weeks "used against unused" (how much of the limit you left on the table, also in value)
-- Breakdown by work area and by model, latest requests live
+**Overview** (Panoramica): main usage information
+- Four live gauges: Claude week, Claude 5h session, ChatGPT week and ChatGPT 5h session. Each shows time to reset and an estimate for the end of the week
+- "What to do now": suggestions based on the remaining limit, hours to reset, bonus resets and 5-hour windows
+- GitHub-style calendar from the first day of use, showing runs of daily use
+- Weekly used and unused limits, also shown as a value
+- Usage by work area and model, with live updates of the latest requests
 
 **Planning** (Pianifica)
-- Curve of the week: cumulative usage against a constant pace, last week and projection
-- Margin to the reset: % left, value left, how much you can use per day
+- Weekly curve: total usage so far, compared with a steady pace, last week and an estimate
+- Time to reset: percentage and value left, and how much you can use per day
 - Timeline of today's 5-hour windows, including those opened by automatic routines
-- Day × hour map of your habits, recent 5-hour sessions
-- Billing (days to renewal, value used in the period), bonus resets with expiry date and advice on when to use them, list of routines
-- Optimisation suggestions (long contexts, choice of models, cache)
+- Usage map by day and hour, and recent 5-hour sessions
+- Billing: days to renewal and value used in the period. Bonus resets with expiry dates and advice on when to use them. List of routines
+- Suggestions on long contexts, model choice and cache use
 
 **Claude**, **ChatGPT**, **Areas**, **Models**: details with daily and weekly charts, by project, session, token type and model, cache efficiency and context size.
 
-**Customisable**: from the gear menu you can reorder, resize and hide the panels (`E` key), switch to the light theme (`T`) and turn sounds on or off. Explanations sit behind the ⓘ icons, so the interface stays clean.
+**Customisable**: use the gear menu to reorder, resize and hide panels (`E` key), switch to the light theme (`T`) and turn sounds on or off. The ⓘ icons open explanations.
 
-**Mac app**: it installs in Applications with its own icon, opens in its own window (no browser) and the dashboard stays up to date in the background, even after a restart.
+**Mac app**: installs in Applications with its own icon and opens in its own window, without a browser. The dashboard updates in the background, including after a restart.
 
 ## Installation
 
@@ -42,9 +53,9 @@ cd ai-usage-monitor
 ```
 
 The script:
-1. creates the `dati-personali/` folder next to the code (configuration, cache, imports: it stays on your Mac only);
-2. installs a service that starts the dashboard **at every startup** and keeps it updated in the background (minimal load: when the window is closed it only archives the logs);
-3. builds and installs **AI Usage Monitor.app** in Applications: you find it in Launchpad and Spotlight and can drag it to the Dock.
+1. creates the `dati-personali/` folder next to the code for settings, cache and imports. The folder stays on your Mac;
+2. installs a service that starts the dashboard **at every startup** and updates it in the background. When the window is closed, it only saves the logs;
+3. builds and installs **AI Usage Monitor.app** in Applications. You can find it in Launchpad and Spotlight, and drag it to the Dock.
 
 ### On Windows, Linux or without the app
 
@@ -54,14 +65,14 @@ npm start            # opens http://localhost:4317 in the browser
 
 ## Passing it on to someone else
 
-Everyone sees only their own data: the dashboard reads the Claude Code and Codex logs of the computer it runs on, so there is nothing to share besides the code.
+Each person sees their own data. The dashboard reads Claude Code and Codex logs on their computer. Only the code needs to be shared.
 
 1. Send them the repository link: https://github.com/fenicola/ai-usage-monitor (or *Code → Download ZIP* on GitHub).
 2. On their Mac they run the three commands in *Installation*. If they downloaded the ZIP, they enter the folder and run `./scripts/install-macos.sh`.
-3. At the first start the dashboard reads the history by itself. From the **Settings** page (Impostazioni) they set the cost and renewal day of their subscriptions, their work areas with keywords and, if they want, import the ChatGPT and Claude.ai exports.
+3. At the first start, the dashboard reads the history automatically. On the **Settings** page (Impostazioni), they set subscription costs, renewal days and work areas with keywords. They can also import ChatGPT and Claude.ai exports.
 4. Optional: if they use Claude scheduled routines, they describe them in `dati-personali/routines.json` (see `examples/routines.example.json`).
 
-It works best for people who use **Claude Code** and/or **Codex**: without these tools only the imports of the web exports are available.
+It works best for people who use **Claude Code** and/or **Codex**: without these tools, it can only use imported web exports.
 
 **Update**: `git pull` and then `./scripts/build-macos-app.sh` (the service restarts with `launchctl kickstart -k gui/$(id -u)/local.ai-usage-monitor`).
 **Uninstall**: `./scripts/autostart-macos.sh uninstall` and drag the app to the Trash.
@@ -77,21 +88,21 @@ It works best for people who use **Claude Code** and/or **Codex**: without these
 | Codex logs | tokens and official ChatGPT limits (5 hours and week) | `~/.codex/sessions/**/*.jsonl` |
 | ChatGPT / Claude.ai exports (optional) | volume of web chats, imported from the Settings page | files you upload |
 
-The server reads only the new bytes of the logs (incremental reading) and pushes updates to the browser in real time (Server-Sent Events). It archives the responses in a local cache, so the history remains even when Claude Code deletes the transcripts after 30 days.
+The server reads only new log data (incremental reading). It sends live updates to the browser through Server-Sent Events. It saves responses in a local cache. The history stays available when Claude Code deletes transcripts after 30 days.
 
 ### How the estimates are computed
 
-- **API value**: the tokens of each response multiplied by the official prices (`pricing.json`). It is not what you pay with a subscription, but it is a good measure of how much work you did.
-- **Live percentages**: every official reading (e.g. "week 17%") is compared with the value used in the same window. The median gives the "price" of 1% of the limit; between one reading and the next the dashboard adds the usage from the logs. For the history it uses the model weights on the limits that Claude Code keeps locally.
-- **Reconstructed days**: for days whose transcripts were deleted it uses `stats-cache.json`, corrected with a factor measured on the days where both sources exist. Charts mark them as reconstructed.
-- **Web chats**: from the exports, about 4 characters per token, counting that each response rereads the whole conversation.
+- **API value**: tokens in each response multiplied by the official prices (`pricing.json`). This estimates the API value of the usage. It is different from the subscription cost.
+- **Live percentages**: each official reading, such as "week 17%", is compared with the value used in that window. The median estimates the value of 1% of the limit. Between readings, the dashboard adds usage from the logs. Historical estimates use the model weights for limits stored locally by Claude Code.
+- **Reconstructed days**: days with deleted transcripts use `stats-cache.json`. A correction factor is measured on days with both sources. Charts mark these days as reconstructed.
+- **Web chats**: estimated from exports at about 4 characters per token. The estimate accounts for each response rereading the whole conversation.
 
 ## Privacy
 
-- The server listens only on `127.0.0.1` and rejects requests with other hosts; write operations require an anti-CSRF header.
-- No data leaves the computer. The only exception is optional and off by default: the "direct reading" of the limits asks `api.anthropic.com` for the percentages using the token Claude Code already has in the Keychain.
-- Uploaded exports are read and deleted immediately: only an aggregate summary remains.
-- Configuration, cache and imports sit in a folder separate from the code: `../dati-personali/` if it exists next to the repository, otherwise `./data/` (ignored by git). You can also choose a path with `AIUD_DATA=/path node server.js`.
+- The server listens only on `127.0.0.1` and rejects requests with other hosts. Write operations need an anti-CSRF header.
+- Data stays on the computer, with one optional exception that is off by default. "Direct reading" asks `api.anthropic.com` for limit percentages. It uses the token that Claude Code already stores in the Keychain.
+- Uploaded exports are read and deleted immediately. Only a combined summary remains.
+- Settings, cache and imports are stored in a separate folder: `../dati-personali/` if it exists next to the repository, otherwise `./data/` (ignored by git). You can also choose a path with `AIUD_DATA=/path node server.js`.
 
 ```
 AI Usage Monitor/
@@ -101,7 +112,7 @@ AI Usage Monitor/
 
 ## Configuration
 
-Almost everything is set from the **Settings** page: cost and renewal day of the subscriptions, bonus resets with expiry date, work areas with keywords to classify projects, import of exports, direct reading of the limits.
+Use the **Settings** page for most options: subscription costs and renewal days, bonus resets and expiry dates, work areas with keywords to group projects, export imports and direct reading of limits.
 
 **Routines** (scheduled messages that open the 5-hour windows at fixed times) are described in `dati-personali/routines.json`: see `examples/routines.example.json`.
 
@@ -121,8 +132,8 @@ scripts/             installation, autostart, app build
 
 ## Credits
 
-Idea inspired by open source projects such as [ccusage](https://github.com/ryoppippi/ccusage) and [Claude Code Usage Monitor](https://github.com/Maciek-roboblog/Claude-Code-Usage-Monitor); the code is written from scratch. The sound effects and the logo were generated with ChatGPT (Codex).
+The idea came from open source projects such as [ccusage](https://github.com/ryoppippi/ccusage) and [Claude Code Usage Monitor](https://github.com/Maciek-roboblog/Claude-Code-Usage-Monitor). The code was written from scratch. The sound effects and the logo were generated with ChatGPT (Codex).
 
 ## License
 
-[MIT](LICENSE) © 2026 Nicola ([fenicola](https://github.com/fenicola)). You can use, modify and redistribute it, as long as you keep the copyright notice with the author's name.
+[MIT](LICENSE) © 2026 Nicola ([fenicola](https://github.com/fenicola)). You can use, change and share it if you keep the copyright notice and the author's name.
