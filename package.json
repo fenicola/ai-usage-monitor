@@ -1,6 +1,6 @@
 {
   "name": "ai-usage-monitor",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Dashboard locale e in tempo reale per monitorare l'uso di Claude (Claude Code) e ChatGPT (Codex): token, limiti settimanali e da 5 ore, reset, fatturazione, aree e modelli.",
   "main": "server.js",
   "scripts": {
