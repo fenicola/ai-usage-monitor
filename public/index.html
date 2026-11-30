@@ -6,47 +6,38 @@
   <title>AI Usage Monitor</title>
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
-  <script>
-    // tema prima del primo paint, per evitare lampi
-    (function () { try { var t = localStorage.getItem('aiud.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {} })();
-  </script>
+  <script src="theme.js"></script>
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
-      <img src="logo.svg" alt="">
-      <div>AI Usage Monitor</div>
-    </div>
-    <nav class="tabs" id="tabs" aria-label="Sezioni">
-      <a href="#home" data-page="home">Panoramica</a>
-      <a href="#plan" data-page="plan">Pianifica</a>
-      <a href="#claude" data-page="claude">Claude</a>
-      <a href="#chatgpt" data-page="chatgpt">ChatGPT</a>
-      <a href="#areas" data-page="areas">Aree</a>
-      <a href="#models" data-page="models">Modelli</a>
-    </nav>
-    <div class="spacer"></div>
-    <span class="live-pill" id="live"><span class="live-dot"></span><span id="live-text">connessione…</span></span>
-    <div class="menu-wrap">
-      <button class="icon-btn" id="btn-menu" title="Impostazioni" aria-label="Impostazioni" aria-haspopup="true" aria-expanded="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-      </button>
-      <div class="menu" id="menu" hidden role="menu">
-        <button id="btn-edit" role="menuitem"><span>Personalizza pannelli</span><kbd>E</kbd></button>
-        <button id="btn-theme" role="menuitem"><span>Tema chiaro</span><i class="sw"></i></button>
-        <button id="btn-sound" role="menuitem"><span>Suoni</span><i class="sw"></i></button>
-        <button id="btn-refresh" role="menuitem"><span>Aggiorna ora</span><kbd>R</kbd></button>
-        <hr>
-        <a href="#settings" role="menuitem"><span>Tutte le impostazioni</span><kbd>7</kbd></a>
+  <div class="shell">
+    <aside class="side" id="side">
+      <a class="brand" href="#/oggi"><img src="logo.svg" alt=""><span>AI Usage Monitor</span></a>
+      <button class="search" id="btn-search"><span>Cerca</span><kbd>⌘K</kbd></button>
+      <nav id="nav" aria-label="Sezioni"></nav>
+      <div class="side-group" id="side-views"></div>
+      <div class="side-foot">
+        <span class="live-pill" id="live"><span class="live-dot"></span><span id="live-text">connessione…</span></span>
+        <button class="icon-btn" id="btn-theme" title="Tema (T)" aria-label="Cambia tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+        <button class="icon-btn" id="btn-sound" title="Suoni" aria-label="Suoni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="waves" d="M17 8.5a5 5 0 0 1 0 7"/></svg></button>
       </div>
+    </aside>
+    <div class="content">
+      <div class="bar" id="bar"></div>
+      <main id="main"><div class="loader"><div class="ring"></div></div></main>
     </div>
-  </header>
-  <main id="main">
-    <div class="loader"><div class="ring"></div><div>Leggo i tuoi log locali…</div></div>
-  </main>
-  <div class="toast" id="toast"></div>
+  </div>
+  <div class="pop" id="pop" hidden role="menu"></div>
+  <div class="toast" id="toast" role="status"></div>
+  <dialog id="dlg"></dialog>
   <script src="sounds.js"></script>
   <script src="charts.js"></script>
+  <script src="core.js"></script>
+  <script src="widgets.js"></script>
+  <script src="panels.js"></script>
+  <script src="sections.js"></script>
+  <script src="entity.js"></script>
+  <script src="builder.js"></script>
+  <script src="settings.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

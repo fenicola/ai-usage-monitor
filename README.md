@@ -10,8 +10,12 @@ It needs no account, cloud service or dependencies. A Node.js server reads the l
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/planning.png" alt="Planning page"></td>
-<td width="50%"><img src="docs/screenshots/models.png" alt="Models page"></td>
+<td width="50%"><img src="docs/screenshots/limits.png" alt="Limits section"></td>
+<td width="50%"><img src="docs/screenshots/projects.png" alt="Projects section"></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/models.png" alt="Models section"></td>
+<td width="50%"><img src="docs/screenshots/entity.png" alt="Page of a single project"></td>
 </tr>
 </table>
 
@@ -19,24 +23,22 @@ It needs no account, cloud service or dependencies. A Node.js server reads the l
 
 ## What it shows
 
-**Overview** (Panoramica): main usage information
-- Four live gauges: Claude week, Claude 5h session, ChatGPT week and ChatGPT 5h session. Each shows time to reset and an estimate for the end of the week
-- "What to do now": suggestions based on the remaining limit, hours to reset, bonus resets and 5-hour windows
-- GitHub-style calendar from the first day of use, showing runs of daily use
-- Weekly used and unused limits, also shown as a value
-- Usage by work area and model, with live updates of the latest requests
+Eight sections. Each opens with a few panels; details are in its inner tabs.
 
-**Planning** (Pianifica)
-- Weekly curve: total usage so far, compared with a steady pace, last week and an estimate
-- Time to reset: percentage and value left, and how much you can use per day
-- Timeline of today's 5-hour windows, including those opened by automatic routines
-- Usage map by day and hour, and recent 5-hour sessions
-- Billing: days to renewal and value used in the period. Bonus resets with expiry dates and advice on when to use them. List of routines
-- Suggestions on long contexts, model choice and cache use
+- **Today** (Oggi): four live gauges, what to do now, last 60 minutes, latest requests
+- **Limits** (Limiti): weekly curve with an uncertainty band, 5-hour windows, history, accuracy of the estimates, resets and routines
+- **Activity** (Attività): calendar, rhythms, comparisons between periods, tools and their errors, every request
+- **Projects** (Progetti): work areas, projects, sessions
+- **Models** (Modelli): shares, cost by token type, efficiency, a what-if simulator
+- **Spending** (Spesa): API value against the subscription, billing periods
+- **My dashboards** (Le mie dashboard): build your own charts with a live preview
+- **Settings** (Impostazioni): sources, areas, routines, prices, alerts, data
 
-**Claude**, **ChatGPT**, **Areas**, **Models**: details with daily and weekly charts, by project, session, token type and model, cache efficiency and context size.
+**Everything is linked.** Days, weeks, windows, sessions, projects, areas and models have their own page. Click a bar or a name to open it, filter everything or exclude it. Filters live in the address, so the back button and saved views work. `⌘K` searches.
 
-**Customisable**: use the gear menu to reorder, resize and hide panels (`E` key), switch to the light theme (`T`) and turn sounds on or off. The ⓘ icons open explanations.
+**Honest numbers.** Estimates are marked with ≈ and show their origin and range. A missing price or an expired limit is "not available", never zero.
+
+**No AI needed.** Routines, prices, areas, alerts and charts are edited inside the app.
 
 **Mac app**: installs in Applications with its own icon and opens in its own window, without a browser. The dashboard updates in the background, including after a restart.
 
@@ -70,7 +72,7 @@ Each person sees their own data. The dashboard reads Claude Code and Codex logs 
 1. Send them the repository link: https://github.com/fenicola/ai-usage-monitor (or *Code → Download ZIP* on GitHub).
 2. On their Mac they run the three commands in *Installation*. If they downloaded the ZIP, they enter the folder and run `./scripts/install-macos.sh`.
 3. At the first start, the dashboard reads the history automatically. On the **Settings** page (Impostazioni), they set subscription costs, renewal days and work areas with keywords. They can also import ChatGPT and Claude.ai exports.
-4. Optional: if they use Claude scheduled routines, they describe them in `dati-personali/routines.json` (see `examples/routines.example.json`).
+4. Optional: if they use Claude scheduled routines, they describe them in Settings → Routine.
 
 It works best for people who use **Claude Code** and/or **Codex**: without these tools, it can only use imported web exports.
 
@@ -101,7 +103,8 @@ The server reads only new log data (incremental reading). It sends live updates 
 
 - The server listens only on `127.0.0.1` and rejects requests with other hosts. Write operations need an anti-CSRF header.
 - Data stays on the computer, with one optional exception that is off by default. "Direct reading" asks `api.anthropic.com` for limit percentages. It uses the token that Claude Code already stores in the Keychain.
-- Uploaded exports are read and deleted immediately. Only a combined summary remains.
+- Uploaded exports are read and deleted immediately. Only conversation titles, dates and sizes remain, never the text.
+- From logs, only numbers and metadata are kept. Data files are readable only by your user, with automatic backups. A content security policy stops the page from contacting any other address.
 - Settings, cache and imports are stored in a separate folder: `../dati-personali/` if it exists next to the repository, otherwise `./data/` (ignored by git). You can also choose a path with `AIUD_DATA=/path node server.js`.
 
 ```
@@ -114,18 +117,16 @@ AI Usage Monitor/
 
 Use the **Settings** page for most options: subscription costs and renewal days, bonus resets and expiry dates, work areas with keywords to group projects, export imports and direct reading of limits.
 
-**Routines** (scheduled messages that open the 5-hour windows at fixed times) are described in `dati-personali/routines.json`: see `examples/routines.example.json`.
+**Routines** (scheduled messages that open the 5-hour windows at fixed times) are described in Settings → Routine. The app uses them to predict windows; it does not change them on claude.ai.
 
 ## Structure
 
 ```
-server.js            HTTP server + incremental log reading + aggregations + SSE
-pricing.json         API prices per model (editable)
-public/index.html    page
-public/app.js        pages, panels, customisation, real time
-public/charts.js     SVG charts without dependencies (bars, lines, calendar, matrix, donut, gauges)
-public/styles.css    light and dark theme
-public/sounds.js     sound effects synthesised with Web Audio
+server.js            HTTP server, incremental log reading, event registry, SSE
+lib/                 query engine, prices, settings validation, cron, safe storage
+pricing.json         default API prices per model (override them in Settings)
+public/              interface in plain JavaScript: charts, widgets, sections, pages, builder, settings
+test/                automated tests (npm test)
 macos/               native app (Swift + WebKit) and icon generator
 scripts/             installation, autostart, app build
 ```

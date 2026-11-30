@@ -1,5 +1,5 @@
 {
-  "_note": "Prezzi API ufficiali in USD per milione di token (fonte: platform.claude.com/docs/en/about-claude/pricing, novembre 2026). Servono solo a stimare il 'valore equivalente API' del tuo uso: con un abbonamento Pro non paghi a token. Per Codex/ChatGPT puoi aggiungere i prezzi del modello in 'openai' se vuoi una stima anche lì.",
+  "_note": "Prezzi API ufficiali in USD per milione di token (fonte: platform.claude.com/docs/en/about-claude/pricing, novembre 2026). Servono solo a stimare il 'valore equivalente API' del tuo uso: con un abbonamento Pro non paghi a token. Per OpenAI: developers.openai.com/api/docs/pricing, tariffa Standard, 30/11/2026 (i log di Codex non riportano le scritture in cache, quindi non sono contate). Ogni prezzo si può cambiare dalle Impostazioni.",
   "claude": {
     "claude-fable-5-2":   { "in": 8,    "w5": 10,    "w1": 16,   "r": 0.20, "out": 40,  "fast": 2 },
     "claude-mythos-5-2":  { "in": 8,    "w5": 10,    "w1": 16,   "r": 0.20, "out": 40,  "fast": 2 },
@@ -26,5 +26,9 @@
   },
   "webSearchPer1000": 10,
   "usGeoMultiplier": 1.1,
-  "openai": {}
+  "openai": {
+    "gpt-6-astra":       { "in": 10, "r": 1,    "out": 50, "long": { "threshold": 272000, "in": 20, "r": 2,   "out": 75 } },
+    "gpt-6.1-sol":       { "in": 2,  "r": 0.10, "out": 10, "long": { "threshold": 272000, "in": 4,  "r": 0.2, "out": 15 } },
+    "gpt-6-sol":         { "in": 2,  "r": 0.20, "out": 10, "long": { "threshold": 272000, "in": 4,  "r": 0.4, "out": 15 } }
+  }
 }

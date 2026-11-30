@@ -5,9 +5,12 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js --open",
-    "serve": "node server.js"
+    "serve": "node server.js",
+    "test": "node --test test/"
   },
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "author": "Nicola (https://github.com/fenicola)",
   "license": "MIT",
   "private": false
