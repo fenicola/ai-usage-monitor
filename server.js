@@ -584,17 +584,24 @@ function weekBoundsAt(t) {
   if (end <= t) end += WEEK;
   return { start: end - WEEK, end };
 }
+// reset usati a metà settimana: azzerano il consumo, la scadenza della settimana resta la stessa
+const usedResets = () => config.usedResets.map((o) => Date.parse(o.at)).sort((a, b) => a - b);
+const lastReset = (t) => usedResets().filter((r) => r <= t).pop() || 0;
+const cycleStart = (t) => Math.max(weekBoundsAt(t).start, lastReset(t));
 // la finestra dura 5 ore dal primo messaggio; dove esiste un reset ufficiale osservato si usa quello
 function blocks(recs) {
-  const known = [...new Set(officialHistory.filter((s) => s.fhReset).map((s) => s.fhReset))].sort((a, b) => a - b);
+  const seen = officialHistory.filter((s) => s.fhReset).sort((a, b) => a.fhReset - b.fhReset), resets = usedResets();
   const out = [];
   let cur = null;
   for (const r of recs) {
     if (!cur || r.t >= cur.end) {
-      const k = known.find((e) => r.t >= e - 5 * H && r.t < e);
+      const rs = lastReset(r.t);
+      // un orario letto prima del reset non vale per le finestre aperte dopo, e viceversa
+      const snap = seen.find((s) => r.t >= s.fhReset - 5 * H && r.t < s.fhReset && lastReset(s.t) === rs), k = snap && snap.fhReset;
       const d = new Date(r.t); d.setMinutes(0, 0, 0);
-      const start = Math.max(k ? k - 5 * H : d.getTime(), cur ? cur.end : 0);
-      cur = { start, end: k || start + 5 * H, official: !!k, tok: 0, cost: 0, n: 0, first: r.t, last: r.t };
+      const start = Math.max(k ? k - 5 * H : d.getTime(), cur ? cur.end : 0, rs);
+      const cut = resets.find((x) => x > r.t), end = k || (start === rs ? d.getTime() : start) + 5 * H;
+      cur = { start, end: cut ? Math.min(end, cut) : end, official: !!k, tok: 0, cost: 0, n: 0, first: r.t, last: r.t };
       out.push(cur);
     }
     cur.tok += r.tok; cur.cost += r.cost || 0; cur.n++; cur.last = r.t;
@@ -736,13 +743,13 @@ function build() {
   const calW = [], cal5 = [];
   for (const s of officialHistory) {
     if (s.sd != null && s.sd >= 10 && s.t > now - 120 * DAY) {
-      const w = s.sdReset ? { start: s.sdReset - WEEK } : weekBoundsAt(s.t);
+      const w = { start: Math.max(s.sdReset ? s.sdReset - WEEK : weekBoundsAt(s.t).start, lastReset(s.t)) };
       if (!complete(w.start, s.t)) continue;
       const c = sumBetween(recs, w.start, s.t, lc);
-      if (c > 0) calW.push({ v: c / s.sd, w: weekBoundsAt(s.t).start, sd: s.sd, c });
+      if (c > 0) calW.push({ v: c / s.sd, w: cycleStart(s.t), sd: s.sd, c });
     }
     if (s.fh != null && s.fh >= 5 && s.t > now - 120 * DAY) {
-      const b = bl.find((x) => x.start <= s.t && s.t < x.end), start = s.fhReset ? s.fhReset - 5 * H : b && b.start;
+      const b = bl.find((x) => x.start <= s.t && s.t < x.end), start = s.fhReset ? Math.max(s.fhReset - 5 * H, lastReset(s.t)) : b && b.start;
       if (start) { const c = sumBetween(recs, start, s.t, lc); if (c > 0) cal5.push(c / s.fh); }
     }
   }
@@ -765,9 +772,10 @@ function build() {
   }
   const lastOff = officialHistory[officialHistory.length - 1] || null;
   const weekCost = sumBetween(recs, wk.start, now + 1, cost);
-  const inWin = officialHistory.filter((s) => s.sd != null && s.t >= wk.start && s.t <= now).pop();
-  const week = measure(inWin ? inWin.sd : null, inWin ? inWin.t : null, sumBetween(recs, inWin ? inWin.t : wk.start, now + 1, lc), perPctW, lowW, highW, config.claudeWeeklyBudgetUSD);
-  const elapsed = (now - wk.start) / WEEK;
+  const cyc = cycleStart(now);
+  const inWin = officialHistory.filter((s) => s.sd != null && s.t >= cyc && s.t <= now).pop();
+  const week = measure(inWin ? inWin.sd : null, inWin ? inWin.t : null, sumBetween(recs, inWin ? inWin.t : cyc, now + 1, lc), perPctW, lowW, highW, config.claudeWeeklyBudgetUSD);
+  const elapsed = (now - cyc) / (wk.end - cyc);
   const projected = elapsed > 0.02 && week.pct != null ? week.raw / elapsed : null;
   // ======== finestra da 5 ore in corso
   const curBlock = (() => {
@@ -787,12 +795,15 @@ function build() {
   for (let end = wk.end; end > firstClaude && weeks.length < 60; end -= WEEK) {
     const start = end - WEEK, to = Math.min(end, now + 1);
     const list = claudeAll.slice(lower(claudeAll, start), lower(claudeAll, to));
-    const obs = officialHistory.filter((s) => s.sd != null && s.t > start && s.t <= end);
+    // con un reset nel mezzo conta il ciclo dopo; i cicli chiusi dal reset restano in "before"
+    const cuts = usedResets().filter((r) => r > start && r < to), from = cuts.length ? cuts[cuts.length - 1] : start;
+    const before = cuts.map((r, i) => { const a = i ? cuts[i - 1] : start, o = officialHistory.filter((s) => s.sd != null && s.t > a && s.t < r), l = o.length ? o[o.length - 1] : null; const x = measure(l ? Math.max(...o.map((s) => s.sd)) : null, l ? l.t : null, sumBetween(claudeAll, l ? l.t : a, r, lc), perPctW, lowW, highW, config.claudeWeeklyBudgetUSD); return { from: a, at: r, pct: x.pct, real: l ? Math.max(...o.map((s) => s.sd)) : null, kind: x.kind }; });
+    const obs = officialHistory.filter((s) => s.sd != null && s.t > from && s.t <= end);
     const last = obs.length ? obs[obs.length - 1] : null;
     const top = obs.length ? Math.max(...obs.map((s) => s.sd)) : null;
-    const m = end === wk.end ? week : measure(top, last ? last.t : null, sumBetween(claudeAll, last ? last.t : start, to, lc), perPctW, lowW, highW, config.claudeWeeklyBudgetUSD);
+    const m = end === wk.end ? week : measure(top, last ? last.t : null, sumBetween(claudeAll, last ? last.t : from, to, lc), perPctW, lowW, highW, config.claudeWeeklyBudgetUSD);
     const q = list.some((e) => e.q !== 'log') ? 'ricostruito' : 'log';
-    weeks.push({ id: 'c' + start, start, end, done: end <= now, tok: sum(list, (e) => e.tok), cost: sum(list, cost), activeDays: new Set(list.map((e) => e.d)).size, src: q, real: top, realAt: last ? last.t : null, pct: m.pct, low: m.low, high: m.high, raw: m.raw, kind: m.kind === 'stima' && q !== 'log' ? 'ricostruito' : m.kind });
+    weeks.push({ id: 'c' + start, start, end, done: end <= now, tok: sum(list, (e) => e.tok), cost: sum(list, cost), activeDays: new Set(list.map((e) => e.d)).size, src: q, before, real: top, realAt: last ? last.t : null, pct: m.pct, low: m.low, high: m.high, raw: m.raw, kind: m.kind === 'stima' && q !== 'log' ? 'ricostruito' : m.kind });
   }
 
   // ======== Codex
@@ -822,18 +833,19 @@ function build() {
   }
   if (billing.claude) { let n = 0; for (let e = wk.end; e < billing.claude.next; e += WEEK) n++; billing.claude.weeklyResetsLeft = n; }
   const resets = { holds: resetStatus ? resetStatus.holds : null, checkedAt: resetStatus ? resetStatus.checkedAt : null,
+    used: config.usedResets.map((o) => ({ name: o.name, at: Date.parse(o.at) })),
     offers: config.resetOffers.map((o) => { const x = Date.parse(o.expires); let n = 0; for (let e = wk.end; e < x; e += WEEK) n++; return { ...o, expiresAt: x, daysLeft: (x - now) / DAY, expired: x < now, weeklyResetsBefore: n }; }) };
   const routines = routinesInfo(now);
 
   // ======== consigli
   const hoursLeft = (wk.end - now) / H, remaining = week.pct != null ? Math.max(0, 100 - week.pct) : null;
-  const planner = { week: { start: wk.start, end: wk.end, hoursLeft, elapsed, remaining, projected, cost: weekCost, perDayLeft: remaining != null ? remaining / Math.max(hoursLeft / 24, 0.25) : null, budgetLeftUSD: budgetW && remaining != null ? budgetW * remaining / 100 : null, ...week },
+  const planner = { week: { start: wk.start, from: cyc, reset: cyc > wk.start ? cyc : null, end: wk.end, hoursLeft, elapsed, remaining, projected, cost: weekCost, perDayLeft: remaining != null ? remaining / Math.max(hoursLeft / 24, 0.25) : null, budgetLeftUSD: budgetW && remaining != null ? budgetW * remaining / 100 : null, ...week },
     block: curBlock, perPctW, perPct5, lowW, highW, budgetW, budget5, accuracy, lastOfficial: lastOff ? { t: lastOff.t, fh: lastOff.fh, sd: lastOff.sd, src: lastOff.src } : null, advice: [] };
   const A = planner.advice, TP = config.tips;
   const fmtH = (h) => h >= 48 ? `${Math.round(h / 24)} giorni` : h >= 1 ? `${Math.round(h)} ore` : `${Math.round(h * 60)} minuti`;
   const hm = (t) => new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   if (remaining != null) {
-    if (projected > 100 && remaining > 0) { const h = remaining / Math.max(week.raw / Math.max(0.5, (now - wk.start) / H), 0.01); if (h < hoursLeft) A.push({ level: 'critical', icon: '⚠', link: '#/limiti', title: `Al ritmo attuale finisci il limite settimanale tra circa ${fmtH(h)}`, body: `Il reset è tra ${fmtH(hoursLeft)}. Dai priorità a ciò che ha una scadenza e rimanda il resto.` }); }
+    if (projected > 100 && remaining > 0) { const h = remaining / Math.max(week.raw / Math.max(0.5, (now - cyc) / H), 0.01); if (h < hoursLeft) A.push({ level: 'critical', icon: '⚠', link: '#/limiti', title: `Al ritmo attuale finisci il limite settimanale tra circa ${fmtH(h)}`, body: `Il reset è tra ${fmtH(hoursLeft)}. Dai priorità a ciò che ha una scadenza e rimanda il resto.` }); }
     if (hoursLeft < 40 && remaining > 25) A.push({ level: 'good', icon: '✦', link: '#/limiti', title: `Hai ancora circa il ${Math.round(remaining)}% e il reset è tra ${fmtH(hoursLeft)}`, body: 'Capacità che andrebbe persa: momento giusto per i lavori pesanti.' });
     else if (projected != null && projected < 70 && elapsed > 0.3) A.push({ level: 'good', icon: '✦', link: '#/limiti', title: `Proiezione a fine settimana: ${Math.round(projected)}%`, body: `Puoi permetterti circa il ${Math.round(planner.week.perDayLeft)}% al giorno fino al reset.` });
     else A.push({ level: 'info', icon: '◷', link: '#/limiti', title: `Circa ${Math.round(planner.week.perDayLeft)}% al giorno fino al reset`, body: `Resta il ${Math.round(remaining)}% e mancano ${fmtH(hoursLeft)}.` });
@@ -867,8 +879,10 @@ function build() {
 
   // ======== curve della settimana
   const cum = (a, b, shift) => {
-    const pts = [[a + shift, 0]]; let c = 0, lastP = 0;
-    for (let k = lower(recs, a); k < recs.length && recs[k].t < b; k++) { c += lc(recs[k]); if (recs[k].t - lastP > 20 * MIN) { pts.push([recs[k].t + shift, perPctW ? c / perPctW : c]); lastP = recs[k].t; } }
+    const pts = [[a + shift, 0]], cuts = usedResets().filter((r) => r > a && r < b); let c = 0, lastP = 0;
+    const drop = (t) => { while (cuts.length && cuts[0] <= t) { const r = cuts.shift() + shift; pts.push([r, perPctW ? c / perPctW : c], [r, 0]); c = 0; } };
+    for (let k = lower(recs, a); k < recs.length && recs[k].t < b; k++) { drop(recs[k].t); c += lc(recs[k]); if (recs[k].t - lastP > 20 * MIN) { pts.push([recs[k].t + shift, perPctW ? c / perPctW : c]); lastP = recs[k].t; } }
+    drop(Math.min(b, now));
     pts.push([Math.min(b, now) + shift, perPctW ? c / perPctW : c]);
     return pts;
   };

@@ -75,6 +75,26 @@ test('server: protezioni', async () => {
   assert.equal((await post('/api/config', { areas: [] })).s, 400); assert.equal((await get('/api/summary')).s, 200);
   assert.equal((await post('/api/routines', { routines: [{ id: 'a', name: 'a', cron: '*/0 * * * *' }] })).s, 400);
 });
+test('server: reset usato a metà settimana, consumo e finestra ripartono', async () => {
+  const before = (await get('/api/summary')).j, t0 = Date.now(), at = t0 - 3600e3;
+  assert.equal((await post('/api/config', { usedResets: [{ name: 'x', at: 'boh' }] })).s, 400);
+  assert.equal((await post('/api/config', { usedResets: [{ name: 'x', at: new Date(t0 + 864e5).toISOString() }] })).s, 400);
+  // letture inventate: 80% prima del reset, 6% dopo; la settimana finisce tra 3 giorni
+  const end = t0 + 3 * 864e5, H = path.join(home, 'data', 'claude-limits-history.jsonl');
+  await stop();
+  fs.writeFileSync(H, [{ t: at - 6e4, src: 'x', fh: 90, fhReset: at + 1800e3, sd: 80, sdReset: end }, { t: t0 - 1000, src: 'x', fh: 40, fhReset: at + 5 * 3600e3, sd: 6, sdReset: end }].map((x) => JSON.stringify(x)).join('\n') + '\n', { mode: 0o600 });
+  await start();
+  await post('/api/config', { usedResets: [{ name: 'Reset', at: new Date(at).toISOString() }] });
+  const s = (await get('/api/summary')).j, w = s.planner.week;
+  assert.equal(w.reset, at); assert.equal(w.end, end); assert.equal(w.base, 6); assert.ok(w.pct < 80);
+  assert.ok(Math.abs(w.elapsed - (Date.now() - at) / (end - at)) < 0.001);
+  const k = s.claude.weeks[0]; assert.equal(k.real, 6); assert.equal(k.before.length, 1); assert.equal(k.before[0].real, 80);
+  const bl = s.claude.blockHistory; assert.ok(bl.some((b) => b.end === at) && bl.some((b) => b.start === at && b.end === at + 5 * 3600e3));
+  assert.equal(s.planner.block.base, 40);
+  assert.ok(before.resets.used.length === 0 && s.resets.used.length === 1);
+  await post('/api/config', { usedResets: [] }); assert.equal((await get('/api/summary')).j.planner.week.reset, null);
+  await stop(); fs.unlinkSync(H); await start();
+});
 test('server: recupero di config e archivio rovinati', async () => {
   await post('/api/config', { subscriptionClaudeMonthly: 77 }); await post('/api/config', { subscriptionClaudeMonthly: 78 });
   await stop(); const c = path.join(home, 'data', 'config.json'), k = path.join(home, 'data', 'cache.json');
